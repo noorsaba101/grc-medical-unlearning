@@ -14,7 +14,7 @@ materials live under `medcoss/`. The research implementation lives separately in
 
 - [Final blockchain research report (v3 PDF)](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3.pdf) and [editable LaTeX source](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3_latex.tex).
 - [Preserved experimental results and blockchain audit](results/README.md).
-- [Separate AI Governance and Risk Control report](docs/governance/Final%20Governance%20Project%20Report.docx) and [supporting checkpoint records](docs/governance/).
+- [Separate AI Governance and Risk Control report (PDF)](docs/governance/Final%20Governance%20Project%20Report.pdf), [editable Word source](docs/governance/Final%20Governance%20Project%20Report.docx) and [supporting checkpoint records](docs/governance/).
 
 ## Repository architecture
 
