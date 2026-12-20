@@ -26,12 +26,18 @@ grc-medical-unlearning/
   policies/            Illustrative approved policy and verification limits
   manifests/           Generated provenance (ignored), documentation/templates
   results/             Generated metrics (ignored), documentation/templates
+  docs/governance/     Checkpoint records, evidence preservation register, final course report
   scripts/             Research CLI launchers
   README.md
 ```
 
 Datasets, checkpoints, and generated outputs are excluded from version control.
 The governance demo reads existing ML artifacts; it never retrains or unlearns.
+
+The [AI Governance and Risk Control project report](docs/governance/Final%20Governance%20Project%20Report.docx)
+summarizes the seven checkpoint decisions, cumulative risks, class-specific
+reassessment and historical blockchain audit. The supporting editable records
+are in [docs/governance/](docs/governance/).
 
 ## Minimal end-to-end GRC governance demo
 
@@ -122,7 +128,8 @@ The class mapping is covid=0, normal=1, pneumonia=2. The baseline divides the
 sorted files of each class in `train/` into 80% training and 20% internal
 validation. Only training pneumonia samples are eligible for markers; the
 default fraction is 0.75 with selection seed 10. Files in `validation/` form
-the independent test set. No images are duplicated or rewritten.
+the separate experimental evaluation set, which later also informed checkpoint
+selection. No images are duplicated or rewritten.
 
 Evaluation reports clean and marked classification accuracy, mean absolute
 probability change, mean signed pneumonia-probability change, and prediction
