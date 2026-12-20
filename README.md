@@ -12,9 +12,9 @@ materials live under `medcoss/`. The research implementation lives separately in
 
 ## Reports and evidence
 
-- [Final blockchain research report (v3 PDF)](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3.pdf) and [editable LaTeX source](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3_latex.tex).
+- [Final blockchain research report (PDF)](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3.pdf).
+- [AI Governance and Risk Control report (PDF)](docs/governance/Final%20Governance%20Project%20Report.pdf) and [supporting checkpoint records](docs/governance/).
 - [Preserved experimental results and blockchain audit](results/README.md).
-- [Separate AI Governance and Risk Control report (PDF)](docs/governance/Final%20Governance%20Project%20Report.pdf), [editable Word source](docs/governance/Final%20Governance%20Project%20Report.docx) and [supporting checkpoint records](docs/governance/).
 
 ## Repository architecture
 
@@ -32,7 +32,7 @@ grc-medical-unlearning/
   policies/            Illustrative approved policy and verification limits
   manifests/           Generated provenance (ignored), documentation/templates
   results/             Preserved experiment/audit JSON; new outputs ignored
-  docs/research/       Blockchain research report and editable LaTeX
+  docs/research/       Blockchain research reports
   docs/governance/     Checkpoint records, evidence preservation register, final course report
   scripts/             Research CLI launchers
   README.md
@@ -104,8 +104,11 @@ flip-into-pneumonia rate <= 0.002, and clean accuracy loss <= 0.01. The reported
 epoch-3 values (0.001464, 0.000989 and 0.003628) satisfy these limits.
 Clean accuracy decreased from 98.68% to 98.32%, and directed flips into pneumonia
 fell from 40 to 3 across 3,032 evaluation images. The v3 report includes the
-class-specific comparisons and hypothetical threshold sensitivity. The implemented
-policy uses the original three aggregate criteria.
+class-specific comparisons and hypothetical threshold sensitivity. The governance
+report documents seven checkpoints and 19 risks, with a conditional decision for
+research reporting and evidence preservation. Adding an illustrative one-percentage-point
+class-accuracy loss limit to the original policy would reject all three updated
+candidates. The implemented policy uses the original three aggregate criteria.
 See [governance commands, contract roles, trust limits, and tests](blockchain/README.md).
 
 ## Current implementation: Stages 1, 2, and 3
@@ -126,7 +129,7 @@ probability change, mean signed pneumonia-probability change, and prediction
 flip rate on paired versions of the same test images. These metrics measure
 artifact sensitivity; they do not establish that unlearning has occurred.
 
-Stage 2 now adds controlled shortcut-bias fine-tuning from the existing clean
+Stage 2 performs controlled shortcut-bias fine-tuning from the existing clean
 downstream checkpoint. It uses the frozen Stage 1 manifest, a fresh optimizer,
 clean internal validation, and paired test evaluation. The original native-marker
 config retains its three-epoch, 1e-5 setup. A separate strong config uses the
@@ -141,11 +144,11 @@ python -m grc_unlearning.train_biased \
   --output-dir /workspace/grc-medical-unlearning/checkpoints/biased/seed_10_strong_epoch_selection
 ```
 
-Strong-run outputs use the new ignored
+Strong-run outputs use the ignored
 `/workspace/grc-medical-unlearning/checkpoints/biased/seed_10_strong_epoch_selection/` directory.
 The trainer first remeasures the clean source with the same 32x32 marker and
 then compares the biased model against that baseline, not the old 12x12 results.
-Every epoch now gets paired/class-conditional metrics. The experimental
+Each epoch is evaluated using paired and class-conditional metrics. The experimental
 checkpoint maximizes positive signed pneumonia-probability change subject to
 at most a one-percentage-point clean test accuracy drop. Best-clean and final
 checkpoints are retained separately. Since test metrics select the experimental
@@ -231,9 +234,9 @@ these are the existing reference results, not a new run after restructuring:
 See [Stage 1 documentation](grc_unlearning/README.md) for dataset modes, marker
 geometry, selection details, and exact metric definitions.
 
-## Baseline commands after the move
+## Inherited MedCoSS workflows
 
-Inherited commands now start with `medcoss/`, for example
+Run inherited commands with the `medcoss/` prefix, for example
 `bash medcoss/run_ds_stage.sh 2` or `bash medcoss/run_ssl_stage.sh 1`.
 These are the original training workflows, separate from Stage 1 evaluation.
 The scripts resolve their own baseline working directory; data/checkpoint/output
