@@ -245,3 +245,8 @@ snapshots/
 /blockchain/node_modules/
 /blockchain/cache/
 /blockchain/artifacts/
+
+# Local governance report archives and temporary Office lock files.
+/docs/governance/archive/
+~$*.docx
+~$*.xlsx
