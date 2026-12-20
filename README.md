@@ -14,7 +14,7 @@ materials live under `medcoss/`. The research implementation lives separately in
 
 - [Final blockchain research report (v3 PDF)](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3.pdf) and [editable LaTeX source](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3_latex.tex).
 - [Preserved experimental results and blockchain audit](results/README.md).
-- [Separate AI Governance and Risk Control report (PDF)](docs/governance/Final%20Governance%20Project%20Report.pdf), [editable Word source](docs/governance/Final%20Governance%20Project%20Report.docx) and [supporting checkpoint records](docs/governance/).
+- [Separate AI Governance and Risk Control report (current Word source)](docs/governance/Final%20Governance%20Project%20Report.docx), [PDF (previous revision)](docs/governance/Final%20Governance%20Project%20Report.pdf) and [supporting checkpoint records](docs/governance/).
 
 ## Repository architecture
 
@@ -180,6 +180,8 @@ above authorizes and audits acceptance of its existing artifacts.
 Use the existing Python 3.8 / PyTorch 1.11 MedCoSS environment. Baseline dependency
 requirements are preserved in `medcoss/requirements_runpod.txt`. Run the following
 commands from the repository root.
+
+The `ds_xray` research subset contains 15,153 images from the [COVID-19 Radiography Database](https://www.kaggle.com/datasets/tawsifurrahman/covid19-radiography-database), covering COVID-19, normal and viral pneumonia classes. Its historical directory layout is documented in [RUNPOD_SETUP.md](medcoss/RUNPOD_SETUP.md).
 
 The [example config](grc_unlearning/config/example_config.json) retains the
 existing external resource locations:
