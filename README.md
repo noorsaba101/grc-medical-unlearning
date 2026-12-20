@@ -14,6 +14,22 @@ The two course projects share this implementation and experimental evidence:
   research, documents risks and evidence, and reassesses acceptance decisions as
   technical findings emerge.
 
+## Contents
+
+- [Reports and evidence](#reports-and-evidence)
+- [Key findings](#key-findings)
+- [Technical workflow](#technical-workflow)
+  - [Stage 1: Provenance and paired evaluation](#stage-1-provenance-and-paired-evaluation)
+  - [Stage 2: Controlled shortcut-bias fine-tuning](#stage-2-controlled-shortcut-bias-fine-tuning)
+  - [Stage 3: Selective concept unlearning](#stage-3-selective-concept-unlearning)
+  - [Blockchain verification and audit](#blockchain-verification-and-audit)
+- [AI governance and risk control](#ai-governance-and-risk-control)
+- [Setup and reproduction](#setup-and-reproduction)
+  - [Minimal end-to-end GRC governance demo](#minimal-end-to-end-grc-governance-demo)
+  - [ML environment and external resources](#ml-environment-and-external-resources)
+- [Repository architecture](#repository-architecture)
+- [Verification and attribution](#verification-and-attribution)
+
 ## Reports and evidence
 
 - [Final blockchain research report (PDF)](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3.pdf)
