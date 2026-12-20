@@ -27,6 +27,12 @@ Use the [portable RunPod-to-WSL handoff](HANDOFF.md): Python-only export on RunP
 then blockchain acceptance on a separate compatible WSL machine. No model or
 dataset files need to leave RunPod.
 
+To reproduce the demonstration using recorded experimental evidence, follow
+the [README quick start](../README.md#minimal-end-to-end-grc-governance-demo).
+The original [completed audit](../results/grc_cxr_001_wsl_run2/blockchain_audit.json)
+and [v3 research report](../docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3.pdf)
+are preserved in the repository.
+
 Use Node **22.22+ LTS** (tested locally), npm, and Python 3.8+. No additional Python
 packages or changes to the MedCoSS/PyTorch environment are required for governance.
 Pinned dependencies/lockfile: Hardhat 3.20.0, ethers 6.17.0, solc-js 0.8.37.
@@ -82,8 +88,9 @@ python -m grc_unlearning.grc_pipeline \
 ```
 
 Mock output says `mode="mock_simulation"`, has **no** contract/transaction hash,
-and has no blocks, signatures, consensus, or blockchain persistence. It still
-requires the real input artifacts unless the separate synthetic smoke helper is used.
+and has no blocks, signatures, consensus, or blockchain persistence. The
+single-machine mode requires the source artifacts. Alternatively, the mock
+backend can consume the preserved handoff or use the synthetic smoke helper.
 
 ## Resolution and verification
 
@@ -123,8 +130,10 @@ Verification checks existing evidence only:
 | Flip-into-pneumonia rate | 0.002 | 0.000989 |
 | Clean accuracy loss versus biased model | 0.01 | 0.986807 - 0.983179 = 0.003628 |
 
-These reported values satisfy the illustrative thresholds. This is not a new
-local verification of RunPod files or prospectively calibrated clinical policy.
+These values satisfied all three illustrative thresholds in the recorded local
+EVM audit. The class-specific threshold comparisons in the v3 report use the
+recorded metrics retrospectively. The original policy schema supports three
+aggregate thresholds.
 The CLI evaluates the full-precision values in the real files, validates matching
 checkpoint references, sample counts, marker geometry, batch size/environment,
 and rejects Stage 3's unchanged-biased fallback. Missing/malformed/non-finite or
@@ -169,7 +178,9 @@ the node does not erase off-chain files.
 
 ## Output artifacts
 
-Default directory: `results/grc_cxr_001/` (ignored by Git):
+Default directory: `results/grc_cxr_001/` for newly generated outputs. The
+historical handoff and audit JSON files are versioned separately (see
+[results/README.md](../results/README.md)):
 
 ```text
 request.json                immutable deterministic resolver request

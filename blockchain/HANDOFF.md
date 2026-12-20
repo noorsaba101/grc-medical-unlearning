@@ -1,5 +1,23 @@
 # Portable RunPod -> WSL governance handoff
 
+## Use the preserved evidence
+
+The original experiment's [handoff](../results/grc_cxr_001/handoff.json) and
+[completed audit](../results/grc_cxr_001_wsl_run2/blockchain_audit.json) are included
+in the repository. Follow the [README quick start](../README.md#minimal-end-to-end-grc-governance-demo)
+to create a fresh local-EVM audit from that handoff without access to RunPod or
+the ML files. The command pins the original checked file digest. If checkout
+line-ending conversion changed the file, a Git clone can recover the exact bytes
+into a fresh path in WSL:
+
+```bash
+git show 85f8f64:results/grc_cxr_001/handoff.json > results/grc_cxr_001_replay_handoff.json
+```
+
+Use this path as `--handoff` in the quick-start command. The recorded historical
+audit remains separate from any new execution. The remaining instructions describe
+exporting and transferring a new handoff from the actual ML artifacts.
+
 RunPod's ML environment stays unchanged. It needs **only its existing Python
 3.8+** for export: no Node, EVM, torch import, pip installation, glibc update,
 training, unlearning, or model deserialization. A separate modern WSL checkout
@@ -14,7 +32,7 @@ From the existing repository and environment:
 cd /workspace/grc-medical-unlearning
 python -m grc_unlearning.grc_pipeline \
   --config grc_unlearning/config/grc_demo_config.json \
-  --export-handoff results/grc_cxr_001/handoff.json
+  --export-handoff results/grc_cxr_001_new_export/handoff.json
 ```
 
 The exporter reads and streams hashes from the **actual configured RunPod files**:
@@ -37,10 +55,10 @@ evidence fails export instead. No chain transaction occurs on RunPod.
 Copy exactly:
 
 ```text
-/workspace/grc-medical-unlearning/results/grc_cxr_001/handoff.json
+/workspace/grc-medical-unlearning/results/grc_cxr_001_new_export/handoff.json
 ```
 
-Place it at `results/grc_cxr_001/handoff.json` inside the **updated repository
+Place it at `results/grc_cxr_001_new_export/handoff.json` inside the **updated repository
 checkout in WSL**. Use your normal trusted RunPod download/SFTP/SCP workflow.
 No checkpoint, images, dataset, manifest, Stage 3 folder, or extra JSON file
 needs to be copied. Do not edit/reformat the handoff after obtaining its file hash.
@@ -88,8 +106,8 @@ From the same WSL checkout, terminal 2:
 python3 -m grc_unlearning.grc_pipeline \
   --config grc_unlearning/config/grc_demo_config.json \
   --backend evm \
-  --handoff results/grc_cxr_001/handoff.json \
-  --results-dir results/grc_cxr_001_wsl
+  --handoff results/grc_cxr_001_new_export/handoff.json \
+  --results-dir results/grc_cxr_001_wsl_new_export
 ```
 
 The RunPod paths inside the example config and bundle remain **opaque references**
@@ -124,8 +142,8 @@ checked for changes before subsequent writes.
 ## 5. Audit outputs
 
 ```text
-results/grc_cxr_001/handoff.json              copied RunPod evidence (unchanged)
-results/grc_cxr_001_wsl/
+results/grc_cxr_001_new_export/handoff.json   copied RunPod evidence (unchanged)
+results/grc_cxr_001_wsl_new_export/
   request.json                              original request, preserving RunPod references
   verification_summary.json                 evidence plus portable-handoff trust context
   blockchain_audit.json                     actual transactions/final state and execution locations

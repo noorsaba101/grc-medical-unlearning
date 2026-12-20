@@ -10,6 +10,12 @@ classification baseline. Its code, preprocessing, launch scripts, and historical
 materials live under `medcoss/`. The research implementation lives separately in
 `grc_unlearning/` and reuses the baseline model and dataset.
 
+## Reports and evidence
+
+- [Final blockchain research report (v3 PDF)](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3.pdf) and [editable LaTeX source](docs/research/GRC_Governed_Selective_Machine_Unlearning_for_Medical_AI_v3_latex.tex).
+- [Preserved experimental results and blockchain audit](results/README.md).
+- [Separate AI Governance and Risk Control report](docs/governance/Final%20Governance%20Project%20Report.docx) and [supporting checkpoint records](docs/governance/).
+
 ## Repository architecture
 
 ```text
@@ -25,40 +31,32 @@ grc-medical-unlearning/
   blockchain/          Solidity contract, local Hardhat EVM, ethers bridge/tests
   policies/            Illustrative approved policy and verification limits
   manifests/           Generated provenance (ignored), documentation/templates
-  results/             Generated metrics (ignored), documentation/templates
+  results/             Preserved experiment/audit JSON; new outputs ignored
+  docs/research/       Blockchain research report and editable LaTeX
   docs/governance/     Checkpoint records, evidence preservation register, final course report
   scripts/             Research CLI launchers
   README.md
 ```
 
-Datasets, checkpoints, and generated outputs are excluded from version control.
-The governance demo reads existing ML artifacts; it never retrains or unlearns.
-
-The [AI Governance and Risk Control project report](docs/governance/Final%20Governance%20Project%20Report.docx)
-summarizes the seven checkpoint decisions, cumulative risks, class-specific
-reassessment and historical blockchain audit. The supporting editable records
-are in [docs/governance/](docs/governance/).
+Raw datasets, model checkpoints and new generated outputs are ignored by Git.
+Selected historical JSON evidence is versioned under `results/`.
 
 ## Minimal end-to-end GRC governance demo
 
 ```text
-GRC Policy
+Completed off-chain Stage 3 run (RunPod)
   ↓
-Policy Resolver
+Policy resolution and evidence export
   ↓
-Smart Contract Authorization
+Handoff validation and threshold recomputation (WSL)
   ↓
-Off-chain Selective Unlearning (reference to the completed Stage 3 run)
-  ↓
-Verification
-  ↓
-Blockchain Completion Record
+Local EVM: Register → Authorize → Record verification → Complete if passed
 ```
 
 The policy resolver derives concept-exposure and clean-retention references from
-the unchanged manifest. A real Solidity contract on a local Hardhat EVM registers
-and authorizes the request; Python verifies existing Stage 3 evidence, and the
-contract completes the request only after a passing verifier attestation. Only
+the unchanged manifest. The portable consumer checks the existing Stage 3 evidence
+before a local Hardhat EVM registers and authorizes the request. The Solidity
+contract records the verifier's attestation and completes the request on a pass. Only
 hashes, status, timestamps and actor addresses go on-chain—not model weights,
 images, patient data, file paths or full policy/request JSON. All neural-network
 updates stay **off-chain**. An explicitly labelled mock is also available.
@@ -70,21 +68,15 @@ accounts are not a real hospital approval. This is a small research proof of
 concept, not production blockchain or clinical infrastructure. The off-chain
 verifier is trusted; hashes anchor reported evidence, not proof of ML correctness.
 
-For the current RunPod Ubuntu 18.04 environment, export with **Python only**;
-do not change its ML environment or install Node/glibc updates:
-
-```bash
-python -m grc_unlearning.grc_pipeline \
-  --config grc_unlearning/config/grc_demo_config.json \
-  --export-handoff results/grc_cxr_001/handoff.json
-```
-
-Copy that one JSON file to the same relative location in an updated repository
-checkout on a **separate WSL machine**. No raw model, image, or manifest files
-are required there. With compatible Node 22.22+ LTS in WSL, start the chain:
+The preserved [RunPod handoff](results/grc_cxr_001/handoff.json) lets a reviewer
+run a fresh local blockchain demonstration with the recorded experimental
+evidence. Use WSL with Node 22.22+ LTS, npm and Python 3.8+ from the repository
+root. No ML packages, GPU, images or checkpoints are required for this mode.
+Start the local chain:
 
 ```bash
 npm --prefix blockchain ci
+npm --prefix blockchain run compile
 npm --prefix blockchain run node
 ```
 
@@ -94,28 +86,25 @@ In another WSL terminal, from the repository root:
 python3 -m grc_unlearning.grc_pipeline \
   --config grc_unlearning/config/grc_demo_config.json --backend evm \
   --handoff results/grc_cxr_001/handoff.json \
-  --results-dir results/grc_cxr_001_wsl
+  --expected-handoff-sha256 6829cd19a6bdbcec9651cbdac63896df085eaa8726c4c176f098aeba464d3f57 \
+  --results-dir results/grc_cxr_001_replay
 ```
 
-The exporter hashes actual RunPod files and includes their metrics/verification
-JSON evidence in a deterministic bundle. WSL validates embedded hashes and
-recomputes thresholds without opening RunPod paths. It writes
-`results/grc_cxr_001_wsl/{request.json,verification_summary.json,blockchain_audit.json,deployment.json}`.
-The audit distinguishes RunPod ML/hash attestations from separate EVM execution;
-absent checkpoint hashes cannot be independently rehashed on WSL. The unsigned
-bundle needs trusted transport; an optional `--expected-handoff-sha256` pins the
-exact export file. See the [portable handoff instructions](blockchain/HANDOFF.md).
-The original single-machine mode is preserved by omitting both handoff flags.
-No extra Python dependencies are needed. For chain-free testing, use
-`--backend mock --results-dir results/grc_cxr_001_mock`; it is **not blockchain
-execution**. For a local-only synthetic smoke demo without RunPod files, use
-`python scripts/demo_grc_fixture.py --backend evm --output-dir results/grc_fixture_evm`
-with the node running; those fixtures are explicitly **not real ML results**.
+This creates a new audit in `results/grc_cxr_001_replay/`. Choose a fresh results
+directory for subsequent runs. The [recorded original audit](results/grc_cxr_001_wsl_run2/blockchain_audit.json)
+already reached `COMPLETED` and is retained as historical evidence. The
+[portable handoff instructions](blockchain/HANDOFF.md) cover exact-byte recovery,
+fresh RunPod export and transfer integrity. Use `--backend mock` with a fresh
+results directory for chain-free simulation. The original single-machine mode
+and synthetic smoke tests are documented in [blockchain/README.md](blockchain/README.md).
 
-The illustrative policy requires absolute pneumonia probability shift <= 0.003,
+The illustrative policy requires absolute mean signed pneumonia probability shift <= 0.003,
 flip-into-pneumonia rate <= 0.002, and clean accuracy loss <= 0.01. The reported
-Stage 3 values (0.001464, 0.000989, and approximately 0.003628) satisfy these limits;
-actual completion checks full-precision JSON evidence and input integrity.
+epoch-3 values (0.001464, 0.000989 and 0.003628) satisfy these limits.
+Clean accuracy decreased from 98.68% to 98.32%, and directed flips into pneumonia
+fell from 40 to 3 across 3,032 evaluation images. The v3 report includes the
+class-specific comparisons and hypothetical threshold sensitivity. The implemented
+policy uses the original three aggregate criteria.
 See [governance commands, contract roles, trust limits, and tests](blockchain/README.md).
 
 ## Current implementation: Stages 1, 2, and 3
@@ -232,7 +221,7 @@ source files does not require converting the seed-10 state dict.
 The clean seed-10 baseline was previously reproduced with the following metrics;
 these are the existing reference results, not a new run after restructuring:
 
-| ACC | AUC | F1 |
+| ACC | Macro ROC AUC (one-versus-one) | Macro F1 |
 | --- | --- | --- |
 | 0.9864775725593667 | 0.9987385228932125 | 0.9844664073611358 |
 
