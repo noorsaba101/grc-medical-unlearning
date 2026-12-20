@@ -1,0 +1,364 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[a4paper,margin=1in]{geometry}
+\usepackage{amsmath,booktabs,array,graphicx}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{1em}
+\setlength{\emergencystretch}{2em}
+\setlength{\belowcaptionskip}{4pt}
+\widowpenalty=10000
+\clubpenalty=10000
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.75}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.82}
+\definecolor{researchblue}{RGB}{38,75,104}
+\definecolor{researchred}{RGB}{166,70,55}
+\definecolor{researchgreen}{RGB}{62,112,87}
+\title{GRC-Governed Selective Machine Unlearning for Medical AI}
+\author{Noor us Saba\\[0.35cm] Supervisor: Dr. Shahbaz Siddiqui}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Removing a medical image from a training database does not by itself remove the influence that the image has had on a trained model. This study investigates how a governance, risk and compliance (GRC) requirement can be translated into a selective model update and an auditable acceptance decision. A controlled chest-radiograph experiment introduced a synthetic corner marker associated with pneumonia. Training-data provenance identified the 645 images through which the marker was introduced, and an approximate concept-unlearning procedure used paired clean and marked views to reduce reliance on it. On 3,032 evaluation images, directed prediction flips into pneumonia decreased from 40 to 3, and the mean signed pneumonia-probability shift decreased from 0.015162 to 0.001464. Clean accuracy declined from 98.68\% to 98.32\%. The selected model met the original three policy thresholds, and the recorded local Ethereum-compatible audit reached completion. A subsequent comparison of the intermediate epochs revealed an additional retained-utility risk: COVID-19 accuracy fell by 1.66 percentage points at the selected epoch. An illustrative class-specific limit would change the acceptance outcome. The experiment demonstrates how provenance, off-chain verification and smart-contract records can support traceable acceptance and subsequent policy reassessment in a research setting.
+\end{abstract}
+
+\section{Introduction}
+
+Medical AI models may need to be corrected after their training data or learned behavior has been reviewed. A data-use request, an incorrect label or the discovery of an unwanted image feature can prompt such a correction. The difficulty is that information learned during training is distributed across the model parameters. Deleting an input record from a database is therefore insufficient to establish that its learned influence has been removed. Machine unlearning investigates methods for removing selected influence while retaining the remaining capabilities of a model \cite{cao2015unlearning,xu2023survey}. Health-data governance consequently needs to consider how data continue to affect a model after training \cite{who2025governance,porter2026governance}.
+
+For chest radiographs, the distinction between diagnostic information and an unwanted visual cue is particularly important. A classifier can learn associations with image acquisition, source or other artifacts that correlate with the labels in its training data. DeGrave et al. documented this problem in radiographic COVID-19 detection \cite{degrave2021shortcuts}. In such a situation, a governance requirement may concern an image feature spread across many samples rather than an individual record. Existing work has also investigated unlearning at the client and feature levels in medical imaging \cite{deng2024federated,han2026adaptforget}. These studies provide context for the present controlled experiment, which focuses on a single, explicitly defined visual concept.
+
+Three practical questions arise when a governance requirement initiates a model update. First, can the requirement be linked to the data and model that it concerns? Second, can evidence of reduced dependence on the targeted concept be assessed alongside the retained performance of the updated model? Third, can the identities of the request, evidence and resulting model be linked to an auditable decision? Digital-health research has examined blockchain and smart contracts for provenance, integrity and accountability \cite{yaghobian2026blockchain,marino2025smartcontracts}. Here, a smart contract is used to record the acceptance process while the numerical evaluation and machine-learning computation remain off-chain.
+
+The study makes three contributions. It connects a structured semantic policy to deterministic training provenance and a model reference. It evaluates a controlled visual shortcut before and after approximate concept unlearning using a MedCoSS-based chest-radiograph classifier \cite{ye2024medcoss}. Finally, it demonstrates role-restricted verification and completion on a local Ethereum-compatible network and examines how an additional class-specific verification criterion would affect candidate eligibility. The implementation and preserved experimental records support these comparisons \cite{projectrecords}.
+
+\section{Framework and methodology}
+
+\subsection{Governance workflow}
+
+In the proposed workflow, a GRC policy specifies a concept whose influence is to be reduced. The resolver connects this requirement with the training-data provenance and identifies the affected model. The request is registered and authorized before the model update. An off-chain component then performs selective unlearning and produces the measurements required by the policy. The verification outcome and hashes bind the updated model to the request, and a governor completes the request if verification succeeds.
+
+The proof of concept used a different execution order for the machine-learning and blockchain portions. The model update had already been performed in RunPod when the local blockchain demonstration was executed. Authorization in that run applied to the acceptance and verification of the precomputed result. Figure~\ref{fig:workflow} shows both the intended integration and the recorded laboratory execution.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  flowbox/.style={draw=black!65, rounded corners=1pt, fill=black!3,
+    align=center, minimum height=12mm, text width=29mm, inner sep=3pt},
+  evidencebox/.style={flowbox,fill=white,text width=39mm,minimum height=13mm},
+  ledgerbox/.style={flowbox,text width=29mm,minimum height=16mm,fill=white},
+  flow/.style={-{Stealth[length=2mm]},semithick},
+  note/.style={font=\footnotesize,align=center}
+]
+\node[anchor=west,font=\small\bfseries] at (0,0.98) {(a) Proposed authorization before model update};
+\node[flowbox,anchor=west] (p1) at (0,0) {Policy resolver\\(provenance)};
+\node[flowbox,anchor=west] (p2) at (3.9,0) {Register and\\authorize};
+\node[flowbox,anchor=west] (p3) at (7.8,0) {Off-chain\\unlearning};
+\node[flowbox,anchor=west] (p4) at (11.7,0) {Verify and\\complete};
+\draw[flow] (p1.east)--(p2.west);
+\draw[flow] (p2.east)--(p3.west);
+\draw[flow] (p3.east)--(p4.west);
+\node[anchor=west,font=\small\bfseries] at (0,-1.25) {(b) Recorded proof-of-concept execution};
+\node[evidencebox,anchor=west] (a1) at (0,-2.25) {RunPod\\Train, unlearn and\\evaluate};
+\node[evidencebox,anchor=west] (a2) at (5.2,-2.25) {Portable JSON\\Evidence and\\SHA-256 references};
+\node[evidencebox,anchor=west] (a3) at (10.4,-2.25) {WSL consumer\\Validate handoff and\\recompute checks};
+\draw[flow] (a1.east)--(a2.west);
+\draw[flow] (a2.east)--(a3.west);
+\node[ledgerbox,anchor=west] (s1) at (0,-5.0) {Register\\\textit{Operator}\\Block 2};
+\node[ledgerbox,anchor=west] (s2) at (3.9,-5.0) {Authorize\\\textit{Governor}\\Block 3};
+\node[ledgerbox,anchor=west] (s3) at (7.8,-5.0) {Verify: pass\\\textit{Verifier}\\Block 4};
+\node[ledgerbox,anchor=west] (s4) at (11.7,-5.0) {Complete\\\textit{Governor}\\Block 5};
+\draw[flow] (a3.south)--++(0,-0.68) -| (s1.north);
+\node[note,fill=white] at (7.3,-3.77) {Validated request and recorded measurements};
+\draw[flow] (s1.east)--(s2.west);
+\draw[flow] (s2.east)--(s3.west);
+\draw[flow] (s3.east)--(s4.west);
+\draw[black!55,dashed] (-0.12,-4.08) rectangle (15.05,-6.15);
+\node[note,fill=white] at (7.45,-6.15) {Local Hardhat EVM (chain ID 31337); hashes, roles and status};
+\end{tikzpicture}
+\caption{Proposed governance architecture and the actual execution sequence. The recorded transactions authorized acceptance of an existing off-chain result. A failed verification cannot advance to completion.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Dataset and clean model}
+
+The experiment used a downstream subset of the COVID-19 Radiography Database, obtained through Kaggle \cite{chowdhury2020screening,rahman2021enhancement,covid19radiography_kaggle}. It consisted of 15,153 images in three classes (Table~\ref{tab:dataset}). The inherited loader sorted the training-folder filenames within each class and applied an 80/20 split, producing 9,695 model-update images and 2,426 internal-validation images. The separate 3,032-image folder supplied the paired evaluation images. These evaluation images also informed checkpoint selection and are therefore an experimental evaluation and tuning population.
+
+\begin{table}[htbp]
+\centering
+\caption{Chest-radiograph dataset distribution.}
+\label{tab:dataset}
+\begin{tabular}{lrrr}
+\toprule
+Class & Training folder & Evaluation folder & Total \\
+\midrule
+COVID-19 & 2,892 & 724 & 3,616 \\
+Normal & 8,153 & 2,039 & 10,192 \\
+Viral pneumonia & 1,076 & 269 & 1,345 \\
+\midrule
+Total & 12,121 & 3,032 & 15,153 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The starting model was the previously trained seed-10 MedCoSS downstream chest-radiograph classifier. Its archived results report 98.65\% accuracy, a macro ROC AUC of 0.99874 (one-versus-one) and a macro F1 score of 0.98447. The model uses $224\times224$ inputs. The downstream model architecture and data partitions were retained across the bias and unlearning stages. The original data files remained separate from the dynamically transformed views used for training.
+
+\subsection{Provenance and establishing the shortcut}
+
+A deterministic manifest recorded sample identifiers, relative paths, class labels, split membership, selection seed and marker-exposure status. With seed 10, the SHA-256-based selection identified 645 of the 860 pneumonia images in the model-update split (75\%). Other training samples and the internal-validation population remained unmarked. The selected IDs were preserved when the marker geometry changed. This gave the later policy resolver a precise record of where the synthetic concept had been introduced.
+
+The initial experiment inserted a $12\times12$ square with a four-pixel margin before the image transformations. The recorded diagnosis reports an increase of only about 0.00044 in mean absolute probability response, and total prediction flips increased from 42 to 43. This was weak evidence of a learned pneumonia-specific shortcut. Resizing could shrink the cue, while horizontal flips, jitter and blur could alter its position or intensity. The experiment was revised to insert a $32\times32$ high-contrast square eight pixels from the upper-right corner after image augmentation, just before tensor conversion. The change kept the cue at a consistent position and size at model input. The same 645 sample IDs were used.
+
+Starting again from the clean checkpoint, the classifier was fine-tuned with a new AdamW optimizer for five epochs at initial learning rate $2\times10^{-5}$, batch size 32 and seed 10. The recorded configuration uses weight decay $10^{-4}$, gradient clipping at norm 12 and a polynomial learning-rate schedule. Checkpoints were eligible if clean accuracy on the evaluation population decreased by at most one percentage point relative to the matched clean model. Epoch 5 had the strongest positive mean pneumonia-probability response among the eligible candidates. Both cue geometry and optimization changed between the early and corrected experiments, so their individual effects cannot be isolated.
+
+\subsection{Selective concept unlearning}
+\label{sec:unlearning}
+
+The selected biased checkpoint was used as the source for the unlearning stage. The aim was to reduce its dependence on the synthetic square while preserving clean-image classification. Although the provenance identified 645 exposed samples, the update used all 9,695 training images. For each image, a clean and a marked view were generated from the same augmentation draw. The marker was the intended difference within the pair, allowing the model to learn invariance across all three labels.
+
+A frozen copy of the biased source acted as the teacher, and a second copy acted as the trainable student. The teacher received clean inputs to provide a retention target. Let $z_c$ be the student's logits for a clean image, $p_c$ and $p_m$ the student probability distributions for the clean and marked views, $p_t$ the teacher distribution on the clean view, and $y$ the ground-truth class. The objective combined clean classification, pairwise invariance and retention:
+\begin{align}
+L_{\mathrm{task}} &= \mathrm{CE}(z_c,y),\\
+L_{\mathrm{inv}} &= \tfrac12\big[D_{\mathrm{KL}}(p_c\parallel p_m)
+                       +D_{\mathrm{KL}}(p_m\parallel p_c)\big],\\
+L_{\mathrm{retain}} &= D_{\mathrm{KL}}(p_t\parallel p_c),\\
+L &= L_{\mathrm{task}}+\lambda_{\mathrm{inv}}L_{\mathrm{inv}}
+                        +\lambda_{\mathrm{retain}}L_{\mathrm{retain}}.
+\end{align}
+Both loss weights were 1.0. The student was updated for three epochs using a fresh AdamW optimizer, a constant learning rate of $10^{-5}$, batch size 32 and seed 10, with weight decay $10^{-4}$ and gradient clipping at norm 12. The student used evaluation-mode forward passes with gradients enabled, keeping dropout and stochastic depth disabled. The teacher remained frozen. This is approximate concept suppression, evaluated through the resulting behavior on paired images.
+
+The selection procedure retained the one-percentage-point aggregate clean-accuracy guard, now relative to the biased source. Among eligible candidates, it minimized the larger of the absolute mean signed pneumonia-probability shifts for the whole evaluation population and the non-pneumonia subset. Directed flip rates, clean accuracy and earlier epoch order supplied subsequent tie-breakers. The biased source was included as an epoch-0 fallback. All three updated candidates qualified under the selection guard, and epoch 3 was selected. Formal policy verification was a subsequent operation with additional numerical requirements.
+
+\subsection{Paired evaluation and acceptance criteria}
+
+Each of the 3,032 evaluation images was assessed in its clean form and with the same synthetic marker. The corrected bias and unlearning evaluations used batch size one. For $N$ paired observations, the signed change in mean pneumonia probability was defined as
+\begin{equation}
+\Delta P_{\mathrm{pneu}}=\frac{1}{N}\sum_{i=1}^{N}
+    \left[P_{\mathrm{pneu}}(x_i^{m})-P_{\mathrm{pneu}}(x_i)\right],
+\label{eq:shift}
+\end{equation}
+where $x_i$ and $x_i^m$ are the clean and marked views of image $i$. A positive value indicates an average shift toward pneumonia. The verification uses $|\Delta P_{\mathrm{pneu}}|$ to detect a large negative shift as well. Positive and negative changes for individual images can cancel in the signed mean. The separately recorded mean absolute probability change across all samples and classes therefore provides complementary evidence of marker sensitivity.
+
+The directed flip count $F$ measures pairs whose clean prediction is outside the pneumonia class and whose marked prediction is pneumonia. Its rate is $F/N$. General prediction flips include changes in other directions and are a separate measure. The third verification quantity is the decrease in overall clean accuracy, $A_{\mathrm{source}}-A_{\mathrm{result}}$, expressed as a fraction. The original GRC policy requires all three conditions in Table~\ref{tab:verification} to pass. In addition, the evaluator records clean accuracy and marker response for each true class and the combined non-pneumonia group. This enables comparison of retained classification performance across the three classes.
+
+\section{Blockchain implementation and evidence flow}
+
+\subsection{Structured policy and deterministic resolution}
+
+The structured policy \texttt{GRC-CXR-001} defines the target as a synthetic corner marker, specifies approximate selective concept unlearning, describes the effective marker geometry and supplies the three verification thresholds. Its approval metadata represents the illustrative hospital policy scenario. The policy resolver validates the supported schema, action and geometry and derives the affected data references from the provenance. For this experiment, the forget reference contains the 645 exposed pneumonia IDs. The retain reference contains all 9,695 training images, including clean views of the affected samples. The request concerns the learned association with a visual feature, and the image references remain part of the clean retention population.
+
+Artifact references and SHA-256 digests bind the source model, policy, provenance and configuration to the request. The resolver derives a deterministic identifier from the canonical request content. This means the same policy and evidence can be linked to the same request across the separate machine-learning and governance environments. Provenance records establish the selected sample identities in the experiment; a relative-path identifier alone cannot establish the historical byte identity of an image.
+
+\subsection{Off-chain verification and portable handoff}
+
+The GPU-based experiment took place in RunPod. The Python exporter then produced a portable JSON handoff for the separate WSL/Hardhat environment. It included the resolved request, selected sample references, recorded artifact digests and exact original bytes of six JSON files: the policy, Stage 3 configuration, before and after metrics, checkpoint selection and comparison. The original JSON files and bundle each had a SHA-256 digest. The transfer excluded medical images, model weights and the complete provenance manifest.
+
+On the receiving side, the importer checks the embedded JSON bytes and the bundle hash, compares the policy with the trusted local version, validates request bindings and metric consistency, checks that a post-update epoch was selected, and recomputes the numerical thresholds. The recorded run also checked a separately supplied whole-file digest. Later review of the preserved evidence confirmed that the six embedded files matched the archived experimental JSON records and that the selected provenance membership was consistent. The independent receiving-side checks establish the internal consistency of the transferred evidence. The source and result checkpoint digests remain attestations from the exporter because the raw weights were not present in WSL. The exporter is unsigned, and the separately transmitted digest has the trust assumptions of its distribution channel.
+
+\subsection{Smart-contract roles and state transitions}
+
+The Solidity smart contract, \texttt{UnlearningGovernance}, assigns distinct addresses to three roles. The operator registers a request with its policy and source-model hashes. The governor authorizes a registered request. The verifier may record a pass or failure only after authorization, together with the resulting model and verification hashes. Completion is restricted to the governor and requires the state \texttt{VERIFIED\_PASS}. The contract rejects invalid role or state transitions and a completed request cannot be registered again with the same identifier.
+
+The numerical policy thresholds are evaluated in Python, and the contract records the verifier's attestation. Its on-chain state includes the request and policy hashes, source and result model hashes, verification hash, actors, timestamps and status. Events link each state change to its request identifier and actor. The three development addresses were controlled by the researcher, demonstrating separation of contract permissions in a local prototype. Independent institutional authorization would require separately controlled identities. Medical images, neural-network weights and individual sample references remain off-chain.
+
+\section{Experimental results}
+
+\subsection{Corrected biased model and selected unlearning result}
+
+Under the corrected marker geometry, the matched clean source had a signed marker-induced pneumonia shift of $-0.004012$ and zero directed flips into pneumonia. The selected biased model had a positive shift of 0.015162 and 40 directed flips, of which 34 were from images with true non-pneumonia labels. Overall clean accuracy increased slightly from 98.65\% to 98.68\%, although clean pneumonia accuracy fell from 265/269 to 262/269. The aggregate accuracy guard would therefore conceal a class-specific change even at the bias stage.
+
+After unlearning, the selected epoch reduced the mean signed shift to 0.001464 and the directed flip count to three, a reduction of 92.5\%. Mean absolute probability change across classes decreased from approximately 0.015720 to 0.003691. Clean accuracy declined from 2,992/3,032 (98.68\%) to 2,981/3,032 (98.32\%). Table~\ref{tab:verification} presents the formal verification against the original policy. The exact unrounded values were used when evaluating each condition.
+
+\begin{table}[htbp]
+\centering
+\caption{Original GRC-CXR-001 checks for the selected epoch 3.}
+\label{tab:verification}
+\begin{tabular}{lrrl}
+\toprule
+Criterion (fraction) & Observed & Maximum & Outcome \\
+\midrule
+Absolute mean signed pneumonia shift & 0.001464 & 0.003 & Pass \\
+Directed flip rate (3/3,032) & 0.000989 & 0.002 & Pass \\
+Overall clean accuracy decrease & 0.003628 & 0.010 & Pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Intermediate epochs and retained class utility}
+
+The selected checkpoint has the smallest directed flip count. The preserved epoch histories also reveal a trade-off between marker suppression and class-specific retained utility. Table~\ref{tab:epochs} and Fig.~\ref{fig:tradeoff} compare the biased source with the three updated candidates on the same evaluation population. COVID-19 clean accuracy improves at the first epoch, then falls at epochs 2 and 3. At epoch 3, twelve additional COVID-19 images are incorrectly classified relative to the biased source (698 versus 686 correct out of 724). The aggregate accuracy decrease of 0.363 percentage points therefore understates the decline of 1.657 percentage points for this class.
+
+\begin{table}[htbp]
+\centering
+\caption{Recorded clean accuracy and marker sensitivity by candidate.}
+\label{tab:epochs}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Candidate & Overall & COVID-19 & Normal & Pneumonia & $\Delta P_{\rm pneu}$ & $F$ \\
+ & (\%) & (\%) & (\%) & (\%) & & \\
+\midrule
+Biased source & 98.6807 & 96.4088 & 99.6567 & 97.3978 & 0.015162 & 40 \\
+Epoch 1 & 98.6478 & 97.3757 & 99.2643 & 97.3978 & 0.002350 & 7 \\
+Epoch 2 & 98.5158 & 95.8564 & 99.7548 & 96.2825 & 0.001816 & 6 \\
+Epoch 3 & 98.3179 & 94.7514 & 99.6077 & 98.1413 & 0.001464 & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+% The plotted coordinates come from the preserved Stage 3 JSON metrics.
+% Accuracy decreases are in percentage points, relative to the biased source.
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.98\textwidth,height=5.0cm,
+  title={(a) Marker-induced prediction flips into pneumonia},
+  title style={font=\small,at={(0,1.02)},anchor=south west},
+  ymin=0,ymax=46,xmin=-0.30,xmax=3.30,
+  xtick={0,1,2,3},xticklabels={Biased source,Epoch 1,Epoch 2,Epoch 3},
+  ytick={0,10,20,30,40},ylabel={Directed flips (count)},
+  tick label style={font=\small},label style={font=\small},
+  axis lines=left,ymajorgrids,grid style={black!12},
+  legend style={font=\footnotesize,draw=none,at={(0.98,0.98)},anchor=north east},
+  clip=false
+]
+\addplot[researchblue,thick,mark=*,mark size=2.5pt,point meta=explicit symbolic,
+    nodes near coords,nodes near coords style={font=\small,anchor=south}]
+    coordinates {(0,40) [40] (1,7) [7] (2,6) [6] (3,3) [3]};
+\addlegendentry{Recorded flips}
+\addplot[black!70,dashed,thick,mark=none,domain=-0.3:3.3]{6};
+\addlegendentry{Original policy: at most 6}
+\end{axis}
+\end{tikzpicture}
+\par\vspace{0.7em}
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.98\textwidth,height=5.9cm,
+  title={(b) Clean accuracy decrease relative to biased source},
+  title style={font=\small,at={(0,1.02)},anchor=south west},
+  ymin=-1.2,ymax=2.0,xmin=-0.30,xmax=3.30,
+  xtick={0,1,2,3},xticklabels={Biased source,Epoch 1,Epoch 2,Epoch 3},
+  ytick={-1,0,1,2},ylabel={Accuracy decrease (pp)},
+  tick label style={font=\small},label style={font=\small},
+  axis lines=left,ymajorgrids,grid style={black!12},
+  legend style={font=\footnotesize,draw=none,at={(0.5,-0.24)},anchor=north,legend columns=3},
+  legend cell align=left
+]
+\addplot[researchred,thick,mark=*] coordinates {(0,0) (1,-0.9669) (2,0.5525) (3,1.6575)};
+\addlegendentry{COVID-19}
+\addplot[researchgreen,thick,mark=triangle*] coordinates {(0,0) (1,0.3923) (2,-0.0981) (3,0.0490)};
+\addlegendentry{Normal}
+\addplot[researchblue,thick,mark=square*] coordinates {(0,0) (1,0) (2,1.1152) (3,-0.7435)};
+\addlegendentry{Pneumonia}
+\addplot[black,thick,mark=diamond*] coordinates {(0,0) (1,0.0330) (2,0.1649) (3,0.3628)};
+\addlegendentry{Overall}
+\addplot[black!70,dashed,thick,mark=none,domain=-0.30:3.30]{1};
+\addlegendentry{Illustrative 1 pp limit}
+\end{axis}
+\end{tikzpicture}
+\caption{Forgetting and retained utility across the three unlearning epochs. A negative accuracy decrease represents an improvement. The dashed line in panel (a) is the integer flip-count limit implied by the original policy. The dashed line in panel (b) represents an additional hypothetical class-specific limit.}
+\label{fig:tradeoff}
+\end{figure}
+
+\subsection{Sensitivity to verification thresholds}
+
+The original flip-rate threshold of 0.002 permits at most six directed flips on 3,032 images. Retrospectively applying the original policy to the intermediate candidates, epoch 1 fails with seven flips, while epochs 2 and 3 pass all original checks. A hypothetical additional guard limiting the clean accuracy decrease of each class to one percentage point gives a different result. Epoch 1 passes this class-only guard, epoch 2 exceeds it for pneumonia, and epoch 3 exceeds it for COVID-19. No updated candidate satisfies both the original policy and the additional guard (Table~\ref{tab:stress}).
+
+\begin{table}[htbp]
+\centering
+\caption{Retrospective policy sensitivity. Drops are in percentage points (pp) relative to the biased source.}
+\label{tab:stress}
+\small
+\begin{tabular}{lrrrrlll}
+\toprule
+ & \multicolumn{4}{c}{Clean accuracy decrease (pp)} & \multicolumn{3}{c}{Acceptance outcome} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Epoch & Overall & COVID & Normal & Pneu. & Original & Class-only & Combined \\
+\midrule
+1 & 0.0330 & $-0.9669$ & 0.3923 & 0.0000 & Fail & Pass & Fail \\
+2 & 0.1649 & 0.5525 & $-0.0981$ & 1.1152 & Pass & Fail & Fail \\
+3 & 0.3628 & 1.6575 & 0.0490 & $-0.7435$ & Pass & Fail & Fail \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The choice of class threshold matters. With the original conditions retained, a class limit of 0.5 or 1.0 pp admits no updated model, 1.5 pp admits epoch 2, and 2.0 pp admits epochs 2 and 3. The pneumonia group contains 269 images, so one additional error changes its accuracy by about 0.372 pp. Epoch 2's 1.115 pp decline corresponds to three additional pneumonia errors. A mandatory clinical tolerance would require separate justification accounting for the intended use, sample sizes and potential consequences.
+
+These comparisons demonstrate that the original aggregate verification conditions can admit a candidate with a larger accuracy decrease in one class. A class-specific review threshold could prompt additional evaluation of epoch 3. Applying the illustrative 1 pp limit as a mandatory condition would leave all three updated candidates ineligible. The existing implementation validates the original three-threshold schema, and incorporating a mandatory class condition would require a separately versioned policy and corresponding verifier changes. The numerical sensitivity analysis uses recorded metrics under hypothetical criteria. The selected checkpoint and completed blockchain audit correspond to the original policy \cite{projectrecords}.
+
+\subsection{Recorded blockchain execution}
+
+The final demonstration deployed the contract to a real local Hardhat EVM (chain ID 31337). Its four subsequent operations were recorded in consecutive blocks. Table~\ref{tab:audit} identifies each operation, the corresponding role and the retained transaction-hash prefix. The original verification outcome passed and the final state was \texttt{COMPLETED}. The complete identifiers, actor addresses and contract state are in the preserved audit JSON. The prefix column is for readability; the underlying evidence records retain the full hashes.
+
+\begin{table}[htbp]
+\centering
+\caption{Historical local EVM audit sequence.}
+\label{tab:audit}
+\small
+\begin{tabular}{rllll}
+\toprule
+Block & Operation & Actor & Resulting state & Transaction prefix \\
+\midrule
+1 & Deploy & Governor & Contract deployed & \texttt{0x2068646e46d3} \\
+2 & Register & Operator & \texttt{REGISTERED} & \texttt{0xee47d6957f01} \\
+3 & Authorize & Governor & \texttt{AUTHORIZED} & \texttt{0x5cf934b5845e} \\
+4 & Verify & Verifier & \texttt{VERIFIED\_PASS} & \texttt{0x604984283dab} \\
+5 & Complete & Governor & \texttt{COMPLETED} & \texttt{0x2c6c650c7c53} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The retained audit binds the request, policy and model hashes to a particular verification summary. For example, the deterministic request begins \texttt{53fb0aa50dd6}, the source-model digest begins \texttt{76f1352f3dbd}, and the result-model digest begins \texttt{ee154de92f39}. These bindings are useful when comparing records across environments. The local blockchain provides a traceable sequence of state changes within the experiment. Its record is evidence of the recorded acceptance of the precomputed result under GRC-CXR-001. The retrospective review relied on preserved audit files and did not re-query the historical development chain.
+
+\section{Discussion and limitations}
+
+The initial weak-marker experiment illustrates why a policy target needs measurable evidence of the unwanted influence before unlearning can be assessed. The corrected cue provided a stronger positive pneumonia response and a fixed provenance history. Paired evaluation then offered a consistent way to compare the biased source and subsequent unlearning candidates. The historical verification result establishes that epoch 3 satisfies the original numerical conditions for this particular marker and evaluation population. The class-level results show why additional evidence may justify a new acceptance requirement even after an aggregate pass.
+
+Several limitations qualify that result. The synthetic marker represents one deliberately introduced shortcut at a fixed geometry. Exact forgetting, individual patient-data removal and robustness to other visual artifacts require separate experiments. Because the same 3,032 images informed checkpoint selection and verification, the reported accuracies describe the experimental tuning population. The class counts are unequal, and the retained records lack the per-image prediction pairs required for a paired significance test. Patient-level split independence, permissions, demographic fairness and clinical validity require separate evidence. The earlier weak-marker results survive in the diagnosis notes, with the original metric files unavailable for further analysis. One clean-baseline evaluation also differed by a single correct prediction (2,990 versus 2,991); its cause remains unresolved. The corrected experiment uses its matched clean-source reference.
+
+The blockchain portion also has a defined trust boundary. The contract enforces authorization and ordering for configured addresses, while the actual verifier computes its checks from recorded off-chain metrics. The unsigned handoff and the absence of raw model bytes on the receiving side limit independent attestation of the source files and computation. The development chain uses researcher-controlled accounts. A production consortium would require independently controlled identities, stronger exporter authentication and durable audit retention. Any new evaluation criteria should be versioned and associated with new evidence and a new acceptance decision.
+
+\subsection{Implementation and reproducibility}
+
+The Python components for provenance, training and verification are in \texttt{grc\_unlearning}. Policy JSON is in \texttt{policies}, the Solidity contract and technical handoff are in \texttt{blockchain}, and the preserved experiment and audit records are in \texttt{results}. The handoff describes the RunPod exporter, WSL consumer and local EVM commands. Regression tests exercise policy and geometry validation, threshold failures, artifact bindings, tampering and the portable import. The retained governance and handoff checks include 21 passing synthetic fixture tests, with one optional real-EVM test skipped during review. Solidity compilation was recorded as successful. The historical EVM demonstration supplies positive-path audit evidence. The negative-role EVM test remains unexecuted in the review environment.
+
+The experiment evidence is preserved at Git revision \texttt{549d5ee} (Stage 2 and Stage 3 metrics, configurations, selection, epoch histories and effective provenance). Revision \texttt{1cafe54} contains the recorded deployment, request, verification summary and blockchain audit. These records support inspection of the selected Stage 3 result, the per-epoch comparisons and the final audit. Raw medical data and model checkpoints were stored outside Git. The local archives preserve the baseline model and dataset. The derived-model digests and measurements remain available through the recorded exporter evidence, while the derived weight files were unavailable for independent local verification. See \cite{projectrecords} for the implementation and evidence.
+
+\section{Conclusion}
+
+This study connects a semantic GRC requirement, deterministic training provenance, selective concept unlearning, quantitative verification and smart-contract accountability. The controlled marker experiment reduced directed pneumonia flips from 40 to three, with a 0.363 percentage-point overall clean-accuracy decrease. The selected checkpoint satisfied the original policy and the local EVM audit reached completion. The intermediate-epoch comparison identified a class-specific decline that would lead to a different acceptance decision under an illustrative stricter rule. Together, these results demonstrate the value of retaining evidence and explicit policy versions so that a successful verification can be examined when additional risks are identified. Independent evaluation, justified class-level criteria and stronger evidence attestation are required before extending the approach beyond controlled research.
+
+\paragraph{Acknowledgment.} Generative AI tools assisted with editing and document preparation. The experimental findings and supplementary comparisons are drawn from the project's recorded evidence.
+
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\begin{thebibliography}{99}
+\setlength{\itemsep}{0.15em}
+\bibitem{cao2015unlearning} Y. Cao and J. Yang, ``Towards making systems forget with machine unlearning,'' in \textit{2015 IEEE Symposium on Security and Privacy}, 2015, pp. 463--480.
+\bibitem{xu2023survey} H. Xu, T. Zhu, L. Zhang, W. Zhou, and P. S. Yu, ``Machine unlearning: A survey,'' \textit{ACM Computing Surveys}, vol. 56, no. 1, Art. 9, 2024. doi: \href{https://doi.org/10.1145/3603620}{10.1145/3603620}.
+\bibitem{who2025governance} World Health Organization Regional Office for Europe, \textit{Health Data Governance in the Age of Artificial Intelligence: Policy Imperatives for the WHO European Region}. Copenhagen, 2025, WHO/EURO:2025-11462-51234-78079. \url{https://www.who.int/europe/publications/i/item/WHO-EURO-2025-11462-51234-78079}.
+\bibitem{porter2026governance} A. Porter, E. Kirkpatrick, A. Garg, H. Saratchandran, S. Lucey, and J. Verjans, ``Machine unlearning as a governance imperative for clinical AI,'' \textit{npj Digital Medicine}, 2026. doi: \href{https://doi.org/10.1038/s41746-026-03050-1}{10.1038/s41746-026-03050-1}.
+\bibitem{degrave2021shortcuts} A. J. DeGrave, J. D. Janizek, and S.-I. Lee, ``AI for radiographic COVID-19 detection selects shortcuts over signal,'' \textit{Nature Machine Intelligence}, vol. 3, no. 7, pp. 610--619, 2021.
+\bibitem{deng2024federated} Z. Deng, L. Luo, and H. Chen, ``Enable the right to be forgotten with federated client unlearning in medical imaging,'' in \textit{Medical Image Computing and Computer Assisted Intervention -- MICCAI 2024}, vol. 15010, 2024, pp. 240--250.
+\bibitem{han2026adaptforget} Z. Han, B. Wang, S. Wu, J. Zhou, G. Luo, B. Wei, and X. Gao, ``Adaptive feature unlearning for trustworthy medical imaging privacy,'' \textit{Medical Image Analysis}, vol. 113, p. 104151, 2026.
+\bibitem{yaghobian2026blockchain} S. Yaghobian, N. Sulkowski, G. Galambos, L. Scarazzini, N. Maloumian, and S. Verhaeghe, ``Blockchain for digital health governance: Evidence gap map and scoping review,'' \textit{Journal of Medical Internet Research}, vol. 28, p. e96098, 2026.
+\bibitem{marino2025smartcontracts} C. A. Marino and C. Diaz Paz, ``Smart contracts and shared platforms in sustainable health care: Systematic review,'' \textit{JMIR Medical Informatics}, vol. 13, p. e58575, 2025.
+\bibitem{ye2024medcoss} Y. Ye, Y. Xie, J. Zhang, Z. Chen, Q. Wu, and Y. Xia, ``Continual self-supervised learning: Towards universal multi-modal medical data representation learning,'' in \textit{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, 2024, pp. 11114--11124.
+\bibitem{projectrecords} N. us Saba, \textit{GRC-Governed Selective Machine Unlearning for Medical AI}, research implementation and experimental records, 2026. Experimental records at Git revision \texttt{549d5ee}, local EVM audit at \texttt{1cafe54}. \url{https://github.com/noorsaba101/grc-medical-unlearning}.
+\bibitem{chowdhury2020screening} M. E. H. Chowdhury, T. Rahman, A. Khandakar, R. Mazhar, M. A. Kadir, Z. B. Mahbub, K. R. Islam, M. S. Khan, A. Iqbal, N. Al Emadi, M. B. I. Reaz, and M. T. Islam, ``Can AI help in screening viral and COVID-19 pneumonia?'' \textit{IEEE Access}, vol. 8, pp. 132665--132676, 2020.
+\bibitem{rahman2021enhancement} T. Rahman, A. Khandakar, Y. Qiblawey, A. Tahir, S. Kiranyaz, S. B. A. Kashem, M. T. Islam, S. Al Maadeed, S. M. Zughaier, M. S. Khan, and M. E. H. Chowdhury, ``Exploring the effect of image enhancement techniques on COVID-19 detection using chest X-ray images,'' \textit{Computers in Biology and Medicine}, vol. 132, p. 104319, 2021.
+\bibitem{covid19radiography_kaggle} T. Rahman and collaborators, ``COVID-19 Radiography Database,'' Kaggle, 2021. \url{https://www.kaggle.com/datasets/tawsifurrahman/covid19-radiography-database}.
+\end{thebibliography}
+\endgroup
+\end{document}
